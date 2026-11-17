@@ -44,7 +44,7 @@ export default function PaymentForm() {
         return;
       }
 
-      // Build a hidden form and POST to PayU's hosted checkout.
+      // Build a hidden form for the gateway's hosted checkout (PayU or ICICI).
       const form = document.createElement("form");
       form.method = json.method === "GET" ? "GET" : "POST";
       form.action = json.paymentUrl;
@@ -150,10 +150,10 @@ export default function PaymentForm() {
           disabled={submitting}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-md transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
-          {submitting ? "Redirecting to PayU…" : "💳 Proceed to Pay"}
+          {submitting ? "Redirecting to payment…" : "💳 Proceed to Pay"}
         </button>
         <p className="mt-3 text-xs text-muted">
-          You will be securely redirected to PayU to complete your payment.
+          You will be securely redirected to the payment gateway to complete your payment.
         </p>
       </div>
     </form>

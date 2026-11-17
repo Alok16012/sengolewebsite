@@ -92,7 +92,7 @@ export default function ExistingCenterPayment() {
         return;
       }
 
-      // Build a hidden form and POST to PayU's hosted checkout.
+      // Build a hidden form for the gateway's hosted checkout (PayU or ICICI).
       const form = document.createElement("form");
       form.method = json.method === "GET" ? "GET" : "POST";
       form.action = json.paymentUrl;

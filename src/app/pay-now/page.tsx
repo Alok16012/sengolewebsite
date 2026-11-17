@@ -7,11 +7,11 @@ import { ContentEyebrow, SectionTitle } from "@/components/content-blocks";
 export const metadata = {
   title: "Pay Now | Sengol International University",
   description:
-    "Securely pay your admission, tuition, examination or hostel fees online via PayU.",
+    "Securely pay your admission, tuition, examination or hostel fees online through our secure payment gateway.",
 };
 
 const assurances = [
-  "256-bit encrypted, PCI-DSS compliant checkout powered by PayU.",
+  "256-bit encrypted, PCI-DSS compliant bank-grade secure checkout.",
   "Pay by UPI, credit/debit card, net banking or wallet.",
   "Instant payment confirmation with a transaction reference.",
 ];
@@ -24,7 +24,7 @@ export default function PayNowPage() {
         eyebrow="Online Fee Payment"
         icon="💳"
         title="Pay Now"
-        subtitle="Pay your university fees quickly and securely through our PayU payment gateway."
+        subtitle="Pay your university fees quickly and securely through our secure payment gateway."
       />
 
       <section className="bg-brand-light py-16 sm:py-20">
@@ -35,8 +35,8 @@ export default function PayNowPage() {
                 <ContentEyebrow>💳 Secure Payment</ContentEyebrow>
                 <SectionTitle>Enter Payment Details</SectionTitle>
                 <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                  Fill in your details and the amount, then continue to PayU&apos;s
-                  secure gateway to finish your payment.
+                  Fill in your details and the amount, then continue to our secure
+                  payment gateway to finish your payment.
                 </p>
                 <PaymentForm />
                 <p className="mt-6 text-sm text-muted">
