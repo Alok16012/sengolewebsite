@@ -83,6 +83,7 @@ export default function ExistingCenterPayment() {
       const json = (await res.json()) as {
         paymentUrl?: string;
         params?: Record<string, string>;
+        method?: "GET" | "POST";
         error?: string;
       };
       if (!res.ok || !json.paymentUrl || !json.params) {
@@ -93,7 +94,7 @@ export default function ExistingCenterPayment() {
 
       // Build a hidden form and POST to PayU's hosted checkout.
       const form = document.createElement("form");
-      form.method = "POST";
+      form.method = json.method === "GET" ? "GET" : "POST";
       form.action = json.paymentUrl;
       for (const [name, value] of Object.entries(json.params)) {
         const input = document.createElement("input");

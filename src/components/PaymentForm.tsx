@@ -9,6 +9,7 @@ const labelClass = "mb-1.5 block text-sm font-semibold text-ink";
 type Initiated = {
   paymentUrl: string;
   params: Record<string, string>;
+  method?: "GET" | "POST";
 };
 
 export default function PaymentForm() {
@@ -45,7 +46,7 @@ export default function PaymentForm() {
 
       // Build a hidden form and POST to PayU's hosted checkout.
       const form = document.createElement("form");
-      form.method = "POST";
+      form.method = json.method === "GET" ? "GET" : "POST";
       form.action = json.paymentUrl;
       for (const [name, value] of Object.entries(json.params)) {
         const input = document.createElement("input");

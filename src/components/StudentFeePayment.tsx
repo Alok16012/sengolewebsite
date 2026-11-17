@@ -97,6 +97,7 @@ export default function StudentFeePayment() {
       const json = (await res.json()) as {
         paymentUrl?: string;
         params?: Record<string, string>;
+        method?: "GET" | "POST";
         error?: string;
       };
       if (!res.ok || !json.paymentUrl || !json.params) {
@@ -105,7 +106,7 @@ export default function StudentFeePayment() {
         return;
       }
       const form = document.createElement("form");
-      form.method = "POST";
+      form.method = json.method === "GET" ? "GET" : "POST";
       form.action = json.paymentUrl;
       for (const [name, value] of Object.entries(json.params)) {
         const input = document.createElement("input");

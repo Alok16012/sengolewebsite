@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  buildRequestHash,
-  getPayuConfig,
-  newTxnId,
-} from "@/lib/payu";
+import { newTxnId } from "@/lib/payu";
+import { startCheckout } from "@/lib/checkout";
 
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -35,41 +32,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let config;
-  try {
-    config = getPayuConfig();
-  } catch (e) {
-    return NextResponse.json(
-      { error: (e as Error).message },
-      { status: 500 }
-    );
-  }
-
   const amount = rawAmount.toFixed(2);
   const txnid = newTxnId(approvalCode);
-
-  const hash = buildRequestHash(
-    { txnid, amount, productinfo, firstname, email },
-    config.key,
-    config.salt
-  );
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
     new URL(request.url).origin;
 
-  return NextResponse.json({
-    paymentUrl: config.paymentUrl,
-    params: {
-      key: config.key,
-      txnid,
-      amount,
-      productinfo,
-      firstname,
-      email,
-      phone,
-      surl: `${origin}/api/payu/callback`,
-      furl: `${origin}/api/payu/callback`,
-      hash,
-    },
-  });
+  // PayU or ICICI, whichever PAYMENT_GATEWAY names (lib/checkout.ts).
+  try {
+    return NextResponse.json(
+      await startCheckout({ txnid, amount, productinfo, firstname, email, phone, origin })
+    );
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 502 });
+  }
 }

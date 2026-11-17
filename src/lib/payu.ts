@@ -142,7 +142,8 @@ export function newTxnId(code?: string) {
   const norm = (code ?? "").trim().toLowerCase().match(/[0-9a-f]{8}/)?.[0];
   const rand = crypto.randomBytes(2).toString("hex"); // 4 chars
   if (norm) return `${norm}${Date.now().toString(36)}${rand}`; // ~20 chars
-  return `SIU${Date.now()}${crypto.randomBytes(4).toString("hex")}`;
+  // At most 20 alphanumerics — ICICI's merchantTxnNo limit.
+  return `SIU${Date.now().toString(36)}${crypto.randomBytes(4).toString("hex")}`;
 }
 
 // A transaction id for a student fee payment. Unlike an approval code, nothing

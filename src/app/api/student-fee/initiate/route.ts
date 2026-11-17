@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPortalCors } from "@/lib/portalCors";
-import { buildRequestHash, getPayuConfig, newStudentTxnId } from "@/lib/payu";
+import { newStudentTxnId } from "@/lib/payu";
+import { startCheckout } from "@/lib/checkout";
 import { rpc } from "@/lib/supabaseRpc";
 
 // Start a student fee payment.
@@ -44,13 +45,6 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Nothing is payable right now." }, { status: 400 });
   }
 
-  let config;
-  try {
-    config = getPayuConfig();
-  } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
-  }
-
   const txnid = newStudentTxnId();
 
   let accepted = false;
@@ -87,33 +81,23 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const productinfo = LABEL[kind];
-  const payuAmount = amount.toFixed(2);
-  const hash = buildRequestHash(
-    { txnid, amount: payuAmount, productinfo, firstname, email },
-    config.key,
-    config.salt
-  );
-
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
     new URL(request.url).origin;
 
-  return NextResponse.json({
-    paymentUrl: config.paymentUrl,
-    params: {
-      key: config.key,
+  try {
+    return NextResponse.json(await startCheckout({
       txnid,
-      amount: payuAmount,
-      productinfo,
+      amount: amount.toFixed(2),
+      productinfo: LABEL[kind],
       firstname,
       email,
       phone: mobile,
-      surl: `${origin}/api/payu/callback`,
-      furl: `${origin}/api/payu/callback`,
-      hash,
-    },
-  });
+      origin,
+    }));
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 502 });
+  }
 }
 
 export const POST = withPortalCors(handle);
