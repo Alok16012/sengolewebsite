@@ -9,6 +9,8 @@ const todayISO = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+const MAX_SLIP_BYTES = 4 * 1024 * 1024;
+
 const inputClass =
   "w-full rounded-xl bg-white px-4 py-3 text-[15px] text-ink ring-1 ring-brand-cream transition placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-1";
 const labelClass = "mb-1.5 block text-sm font-semibold text-ink";
@@ -41,6 +43,9 @@ export default function ExistingCenterPayment() {
   // Pay by the university's UPI QR instead of the online gateway.
   const [method, setMethod] = useState<"online" | "qr">("online");
   const [qr, setQr] = useState({ utr: "", payerName: "", mobile: "", paidOn: todayISO() });
+  // The payment slip — the UPI app's screenshot, or a PDF receipt.
+  const [slip, setSlip] = useState<File | null>(null);
+  const [slipSaved, setSlipSaved] = useState(true);
   const [qrSending, setQrSending] = useState(false);
   const [qrDone, setQrDone] = useState(false);
 
@@ -48,16 +53,21 @@ export default function ExistingCenterPayment() {
     e.preventDefault();
     if (!lookup) return;
     setError(null);
+    if (!slip) { setError("Upload the payment slip / screenshot of the payment."); return; }
+    if (slip.size > MAX_SLIP_BYTES) { setError("The payment slip is larger than 4 MB. Please upload a smaller image or PDF."); return; }
     setQrSending(true);
     try {
-      const res = await fetch("/api/online-center/qr-paid", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvalCode: lookup.approvalCode ?? approvalCode.trim(), ...qr, mobile: qr.mobile || lookup.mobile || "" }),
-      });
+      const form = new FormData();
+      form.set("approvalCode", lookup.approvalCode ?? approvalCode.trim());
+      form.set("utr", qr.utr);
+      form.set("payerName", qr.payerName);
+      form.set("mobile", qr.mobile);
+      form.set("paidOn", qr.paidOn);
+      form.set("slip", slip);
+      const res = await fetch("/api/online-center/qr-paid", { method: "POST", body: form });
       const json = await res.json();
       if (!res.ok) setError(json.error ?? "Could not submit the payment details. Please try again.");
-      else setQrDone(true);
+      else { setSlipSaved(json.slipSaved !== false); setQrDone(true); }
     } catch {
       setError("Network error. Please check your connection and try again.");
     }
@@ -158,6 +168,7 @@ export default function ExistingCenterPayment() {
               setApprovalCode(e.target.value);
               setLookup(null);
               setQrDone(false);
+              setSlip(null);
             }}
             type="text"
             required
@@ -193,6 +204,12 @@ export default function ExistingCenterPayment() {
             Your payment of <b className="text-ink">{formatINR(lookup.amount)}</b> (UTR <b className="text-ink">{qr.utr.toUpperCase()}</b>) is now
             under review by the Account Department. Your approval code will be activated once it is verified.
           </p>
+          {!slipSaved && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200">
+              Your payment details are recorded, but the payment slip could not be uploaded. Please keep it with you —
+              the Account Department may ask for it.
+            </p>
+          )}
         </div>
       )}
 
@@ -257,7 +274,7 @@ export default function ExistingCenterPayment() {
                 <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200">
                   <b>Step 1:</b> Scan the QR in any UPI app and pay exactly <b>{formatINR(lookup.amount)}</b>.
                   <br />
-                  <b>Step 2:</b> Enter the payment details below and submit.
+                  <b>Step 2:</b> Enter the payment details below, upload the payment slip and submit.
                 </div>
                 <div>
                   <label htmlFor="qrUtr" className={labelClass}>UTR / Transaction Reference No. *</label>
@@ -272,7 +289,7 @@ export default function ExistingCenterPayment() {
                   </div>
                   <div>
                     <label htmlFor="qrMobile" className={labelClass}>Mobile No. *</label>
-                    <input id="qrMobile" required inputMode="numeric" value={qr.mobile || lookup.mobile || ""} placeholder="10-digit mobile"
+                    <input id="qrMobile" required inputMode="numeric" maxLength={10} value={qr.mobile} placeholder="10-digit mobile"
                       onChange={(e) => setQr((q) => ({ ...q, mobile: e.target.value }))} className={inputClass} />
                   </div>
                 </div>
@@ -280,6 +297,15 @@ export default function ExistingCenterPayment() {
                   <label htmlFor="qrDate" className={labelClass}>Payment Date *</label>
                   <input id="qrDate" type="date" required value={qr.paidOn} max={todayISO()}
                     onChange={(e) => setQr((q) => ({ ...q, paidOn: e.target.value }))} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="qrSlip" className={labelClass}>Payment Slip / Screenshot *</label>
+                  <input id="qrSlip" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={(e) => setSlip(e.target.files?.[0] ?? null)}
+                    className="block w-full rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-brand-cream file:mr-3 file:rounded-lg file:border-0 file:bg-brand-light file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink focus:outline-none focus:ring-2 focus:ring-brand-1" />
+                  <p className="mt-1.5 text-xs text-muted">
+                    The screenshot of the payment from your UPI app, or the receipt — JPG, PNG or PDF, up to 4 MB.
+                  </p>
                 </div>
                 <button
                   type="submit"
