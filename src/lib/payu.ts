@@ -157,10 +157,21 @@ export function newStudentTxnId() {
 // Complete a student fee payment that was recorded as an intent before
 // checkout. Returns true when the transaction belonged to a student, which is
 // how the callback tells a student payment apart from an approval-code one.
-export async function confirmStudentPayment(txnid: string) {
+//
+// The database credits the fee only for this server, which proves itself with
+// ERP_PAYMENT_SECRET. Without it — or for a sandbox payment, where no money
+// moved — the payment is noted as reported and the Accounts Department checks it.
+export async function confirmStudentPayment(txnid: string, mode: string) {
+  const secret = mode === "live" ? process.env.ERP_PAYMENT_SECRET?.trim() : undefined;
+  if (mode === "live" && !secret) {
+    console.error("ERP_PAYMENT_SECRET is not set: student payment reported but not credited", txnid);
+  }
   try {
-    return Boolean(await rpc<boolean>("student_payment_confirm", { p_txn: txnid }));
-  } catch {
+    return Boolean(
+      await rpc<boolean>("student_payment_confirm", { p_txn: txnid, p_secret: secret ?? null })
+    );
+  } catch (err) {
+    console.error("student_payment_confirm failed", txnid, err);
     return false;
   }
 }

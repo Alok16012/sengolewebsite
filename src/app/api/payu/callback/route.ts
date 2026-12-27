@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     // if it is not one of those, the txnid carries an approval code at its
     // front. Trying the student flow first keeps an ordinary /pay-now txnid
     // from being read as a coupon prefix by coincidence.
-    const wasStudentFee = await confirmStudentPayment(txnid);
+    const wasStudentFee = await confirmStudentPayment(txnid, getPayuConfig().mode.toLowerCase());
     if (!wasStudentFee) await markCouponPaid(txnid, txnid);
   }
 

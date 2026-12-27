@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     // identified by its pre-recorded intent, everything else carries an
     // approval code at the front of the txnid. Both paths are idempotent, so
     // it does not matter which of the two notifications arrives first.
-    const wasStudentFee = await confirmStudentPayment(txnid);
+    const wasStudentFee = await confirmStudentPayment(txnid, getPayuConfig().mode.toLowerCase());
     if (!wasStudentFee) await markCouponPaid(txnid, txnid);
   }
 

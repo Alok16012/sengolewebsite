@@ -24,7 +24,7 @@ export async function settleIcici(params: Record<string, string>) {
   }
 
   if (success) {
-    const wasStudentFee = await confirmStudentPayment(txnid);
+    const wasStudentFee = await confirmStudentPayment(txnid, getIciciConfig().mode);
     if (!wasStudentFee) await markCouponPaid(txnid, txnid);
   }
   return { txnid, success, amount: String(tx?.amount ?? params.amount ?? "") };

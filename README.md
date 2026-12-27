@@ -28,6 +28,11 @@ The "Pay Now" flow (`/pay-now`) uses PayU hosted checkout. To enable it:
 4. In production, set `NEXT_PUBLIC_SITE_URL` to your real domain so PayU's
    success/failure callbacks resolve correctly.
 
+5. In production, set `ERP_PAYMENT_SECRET`. It is how the database knows that "this
+   student fee is paid" really comes from this server; the database keeps only its
+   SHA-256 (see `secure_student_online_payment.sql` in the admin app repo). Without
+   it a student payment is noted but not credited.
+
 Flow: `/pay-now` form → `POST /api/payu/initiate` (signs the request with a
 server-side SHA-512 hash) → browser auto-submits to PayU → PayU posts the result
 to `/api/payu/callback` (which verifies the reverse hash) → user lands on
